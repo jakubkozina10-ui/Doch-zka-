@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Docházka">
+    <title>Docházka</title>
+    <style>
+        :root {
+            --bg: #f2f2f7;
+            --card: #ffffff;
+            --text: #1c1c1e;
+            --subtext: #8e8e93;
+            --green: #34c759;
+            --orange: #ff9500;
+            --red: #ff3b30;
+            --blue: #007aff;
+            --border: #e5e5ea;
+        }
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #000000;
+                --card: #1c1c1e;
+                --text: #ffffff;
+                --subtext: #98989d;
+                --border: #38383a;
+            }
+        }
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+        }
+        body {
+            margin: 0;
+            padding: env(safe-area-inset-top, 20px) 16px env(safe-area-inset-bottom, 20px) 16px;
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 4px 20px 4px;
+        }
+        h1 {
+            margin: 0;
+            font-size: 32px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+        .export-btn {
+            background: none;
+            border: none;
+            color: var(--blue);
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 8px;
+        }
+        .export-btn:disabled {
+            color: var(--subtext);
+            opacity: 0.5;
+        }
+        .status-card {
+            background-color: var(--card);
+            border-radius: 20px;
+            padding: 28px 20px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+            margin-bottom: 16px;
+        }
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--subtext);
+            margin-bottom: 10px;
+        }
+        .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: var(--subtext);
+        }
+        .dot.working { background-color: var(--green); }
+        .dot.break { background-color: var(--orange); }
+        .timer {
+            font-size: 52px;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -1px;
+            margin: 4px 0;
+        }
+        .sub-info {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            font-size: 14px;
+            color: var(--subtext);
+            margin-top: 12px;
+        }
+        .controls {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+        button.action-btn {
+            flex: 1;
+            border: none;
+            border-radius: 14px;
+            padding: 16px;
+            font-size: 17px;
+            font-weight: 600;
+            color: #fff;
+            cursor: pointer;
+            transition: opacity 0.15s;
+        }
+        button.action-btn:active {
+            opacity: 0.75;
+        }
+        .btn-in { background-color: var(--green); }
+        .btn-break { background-color: var(--orange); }
+        .btn-out { background-color: var(--red); }
+        .section-title {
+            font-size: 13px;
+            font-weight: 600;
+            text-transform: uppercase;
+            color: var(--subtext);
+            margin: 0 0 8px 12px;
+        }
+        .history-list {
+            background-color: var(--card);
+            border-radius: 16px;
+            overflow: hidden;
+        }
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--border);
+        }
+        .history-item:last-child {
+            border-bottom: none;
+        }
+        .item-date {
+            font-weight: 600;
+            font-size: 16px;
+            margin-bottom: 3px;
+        }
+        .item-details {
+            font-size: 13px;
+            color: var(--subtext);
+        }
+        .item-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .item-total {
+            font-weight: 700;
+            font-size: 16px;
+            font-variant-numeric: tabular-nums;
+        }
+        .del-btn {
+            background: none;
+            border: none;
+            color: var(--red);
+            font-size: 18px;
+            padding: 4px 8px;
+            cursor: pointer;
+            opacity: 0.7;
+        }
+        .empty-msg {
+            padding: 20px;
+            text-align: center;
+            color: var(--subtext);
+            font-size: 15px;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Docházka</h1>
+        <button id="exportBtn" class="export-btn" onclick="exportCSV()" disabled>Export CSV</button>
+    </header>
+
+    <div class="status-card">
+        <div class="status-badge">
+            <span id="statusDot" class="dot"></span>
+            <span id="statusText">NEPŘÍTOMEN</span>
+        </div>
+        <div id="timerDisplay" class="timer">00:00:00</div>
+        <div id="subInfo" class="sub-info" style="display: none;">
+            <span id="clockInText">Příchod: --:--</span>
+            <span id="breakText">Přestávka: 0m</span>
+        </div>
+    </div>
+
+    <div id="controls" class="controls"></div>
+
+    <div class="section-title">Historie směn</div>
+    <div id="historyList" class="history-list"></div>
+
+    <script>
+        let state = JSON.parse(localStorage.getItem('dochazka_state')) || {
+            status: 'idle', // idle, working, break
+            clockIn: null,
+            breakStart: null,
+            accumulatedBreak: 0
+        };
+        let records = JSON.parse(localStorage.getItem('dochazka_records')) || [];
+
+        function saveState() {
+            localStorage.setItem('dochazka_state', JSON.stringify(state));
+        }
+
+        function saveRecords() {
+            localStorage.setItem('dochazka_records', JSON.stringify(records));
+            renderHistory();
+        }
+
+        function clockIn() {
+            state = {
+                status: 'working',
+                clockIn: Date.now(),
+                breakStart: null,
+                accumulatedBreak: 0
+            };
+            saveState();
+            render();
+        }
+
+        function toggleBreak() {
+            const now = Date.now();
+            if (state.status === 'working') {
+                state.status = 'break';
+                state.breakStart = now;
+            } else if (state.status === 'break') {
+                if (state.breakStart) {
+                    state.accumulatedBreak += (now - state.breakStart);
+                }
+                state.breakStart = null;
+                state.status = 'working';
+            }
+            saveState();
+            render();
+        }
+
+        function clockOut() {
+            const now = Date.now();
+            let finalBreak = state.accumulatedBreak;
+            if (state.status === 'break' && state.breakStart) {
+                finalBreak += (now - state.breakStart);
+            }
+
+            records.unshift({
+                id: Date.now(),
+                date: state.clockIn,
+                clockIn: state.clockIn,
+                clockOut: now,
+                breakMs: finalBreak
+            });
+
+            state = {
+                status: 'idle',
+                clockIn: null,
+                breakStart: null,
+                accumulatedBreak: 0
+            };
+            saveState();
+            saveRecords();
+            render();
+        }
+
+        function deleteRecord(id) {
+            if (confirm('Smazat tento záznam?')) {
+                records = records.filter(r => r.id !== id);
+                saveRecords();
+            }
+        }
+
+        function formatDuration(ms) {
+            const totalSec = Math.max(0, Math.floor(ms / 1000));
+            const h = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+            const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+            const s = String(totalSec % 60).padStart(2, '0');
+            return `${h}:${m}:${s}`;
+        }
+
+        function formatShort(ms) {
+            const totalMin = Math.max(0, Math.floor(ms / 60000));
+            const h = Math.floor(totalMin / 60);
+            const m = totalMin % 60;
+            return h > 0 ? `${h}h ${m}m` : `${m}m`;
+        }
+
+        function formatTime(ts) {
+            return new Date(ts).toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function formatDate(ts) {
+            return new Date(ts).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric', year: 'numeric' });
+        }
+
+        function updateTimer() {
+            const timerEl = document.getElementById('timerDisplay');
+            const breakEl = document.getElementById('breakText');
+
+            if (state.status === 'idle' || !state.clockIn) {
+                timerEl.textContent = '00:00:00';
+                return;
+            }
+
+            const now = Date.now();
+            let currentBreak = state.accumulatedBreak;
+            if (state.status === 'break' && state.breakStart) {
+                currentBreak += (now - state.breakStart);
+            }
+
+            const netMs = Math.max(0, (now - state.clockIn) - currentBreak);
+            timerEl.textContent = formatDuration(netMs);
+            breakEl.textContent = `Přestávka: ${formatShort(currentBreak)}`;
+        }
+
+        function render() {
+            const dot = document.getElementById('statusDot');
+            const text = document.getElementById('statusText');
+            const subInfo = document.getElementById('subInfo');
+            const controls = document.getElementById('controls');
+
+            dot.className = 'dot';
+            if (state.status === 'idle') {
+                text.textContent = 'NEPŘÍTOMEN';
+                subInfo.style.display = 'none';
+                controls.innerHTML = `<button class="action-btn btn-in" onclick="clockIn()">▶ Příchod</button>`;
+            } else if (state.status === 'working') {
+                dot.classList.add('working');
+                text.textContent = 'V PRÁCI';
+                subInfo.style.display = 'flex';
+                document.getElementById('clockInText').textContent = `Příchod: ${formatTime(state.clockIn)}`;
+                controls.innerHTML = `
+                    <button class="action-btn btn-break" onclick="toggleBreak()">⏸ Přestávka</button>
+                    <button class="action-btn btn-out" onclick="clockOut()">⏹ Odchod</button>
+                `;
+            } else if (state.status === 'break') {
+                dot.classList.add('break');
+                text.textContent = 'NA PŘESTÁVCE';
+                subInfo.style.display = 'flex';
+                document.getElementById('clockInText').textContent = `Příchod: ${formatTime(state.clockIn)}`;
+                controls.innerHTML = `
+                    <button class="action-btn btn-in" onclick="toggleBreak()">▶ Konec pauzy</button>
+                    <button class="action-btn btn-out" onclick="clockOut()">⏹ Odchod</button>
+                `;
+            }
+            updateTimer();
+        }
+
+        function renderHistory() {
+            const list = document.getElementById('historyList');
+            const exportBtn = document.getElementById('exportBtn');
+            exportBtn.disabled = records.length === 0;
+
+            if (records.length === 0) {
+                list.innerHTML = `<div class="empty-msg">Zatím žádné zaznamenané směny.</div>`;
+                return;
+            }
+
+            list.innerHTML = records.map(r => {
+                const netMs = Math.max(0, (r.clockOut - r.clockIn) - r.breakMs);
+                return `
+                    <div class="history-item">
+                        <div>
+                            <div class="item-date">${formatDate(r.date)}</div>
+                            <div class="item-details">${formatTime(r.clockIn)} – ${formatTime(r.clockOut)} (pauza ${formatShort(r.breakMs)})</div>
+                        </div>
+                        <div class="item-right">
+                            <span class="item-total">${formatShort(netMs)}</span>
+                            <button class="del-btn" onclick="deleteRecord(${r.id})" title="Smazat">✕</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function exportCSV() {
+            let csv = '\uFEFFDatum;Prichod;Odchod;Prestavka (min);Cisty cas (hod)\n';
+            records.forEach(r => {
+                const netMs = Math.max(0, (r.clockOut - r.clockIn) - r.breakMs);
+                const breakMin = Math.round(r.breakMs / 60000);
+                const netHours = (netMs / 3600000).toFixed(2).replace('.', ',');
+                csv += `${formatDate(r.date)};${formatTime(r.clockIn)};${formatTime(r.clockOut)};${breakMin};${netHours}\n`;
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `dochazka_${new Date().toISOString().slice(0,10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        setInterval(updateTimer, 1000);
+        render();
+        renderHistory();
+    </script>
+</body>
+</html>
